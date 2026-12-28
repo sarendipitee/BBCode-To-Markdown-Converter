@@ -1,3 +1,15 @@
+// Markdown emphasis cannot span a paragraph break. Leave each separator
+// intact so nested tags can independently wrap the same paragraphs.
+function formatParagraphs(marker) {
+  return function (match, text) {
+    return text.split(/(\r?\n(?:[ \t]*\r?\n)+)/).map(function (part, index) {
+      if (index % 2 || !part.trim()) return part;
+      var content = part.trim();
+      var start = part.indexOf(content);
+      return part.slice(0, start) + marker + content + marker + part.slice(start + content.length);
+    }).join('');
+  };
+}
 
 function convert() {
   var left = document.getElementById('left_ta');
@@ -17,10 +29,10 @@ function convert() {
 
   //general BBcode conversion
   left_value = left_value
-    .replace(/\[b\]((?:.|\n)+?)\[\/b\]/gmi, '**$1**') //bold; replace [b] $1 [/b] with ** $1 **
-    .replace(/\[\i\]((?:.|\n)+?)\[\/\i\]/gmi, '*$1*')  //italics; replace [i] $1 [/u] with * $1 *
-    .replace(/\[\u\]((?:.|\n)+?)\[\/\u\]/gmi, '$1')  //remove underline;
-    .replace(/\[s\]((?:.|\n)+?)\[\/s\]/gmi, '~~ $1~~') //strikethrough; replace [s] $1 [/s] with ~~ $1 ~~
+    .replace(/\[b\]([\s\S]+?)\[\/b\]/gi, formatParagraphs('**'))
+    .replace(/\[i\]([\s\S]+?)\[\/i\]/gi, formatParagraphs('*'))
+    .replace(/\[u\]([\s\S]+?)\[\/u\]/gi, '$1')
+    .replace(/\[s\]([\s\S]+?)\[\/s\]/gi, formatParagraphs('~~'))
     .replace(/\[center\]((?:.|\n)+?)\[\/center\]/gmi, '$1') //remove center;
     .replace(/\[quote\=.+?\]((?:.|\n)+?)\[\/quote\]/gmi, '$1') //remove [quote=] tags
     .replace(/\[size\=.+?\]((?:.|\n)+?)\[\/size\]/gmi, '## $1') //Size [size=] tags
